@@ -78,4 +78,4 @@ The selected directory is made available to every device that can reach the host
 
 ## License
 
-The package is licensed under either MIT or Apache-2.0, as declared in `Cargo.toml`. The MIT license text is included in `LICENSE-MIT`. The Apache-2.0 license text is available at [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0).
+Licensed under either the MIT License or Apache License, Version 2.0, at your option. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
