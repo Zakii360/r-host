@@ -1,80 +1,89 @@
 # r-host
 
-A static file server for local development. It is a practical alternative to `python3 -m http.server`, with directory listings, LAN access, compression, byte-range streaming, request logs, an optional QR code, and a local port inspector.
+A fast static file server for local development. It is a practical alternative to `python3 -m http.server`, with directory listings, LAN access, compression, byte-range streaming, request logs, an optional QR code, and a local port inspector.
 
 ## Install
 
-Install the current checkout:
+### Windows
 
-```sh
-cargo install --path .
+Install the latest Windows build and add it to your user PATH from PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/Zakii360/r-host/master/install.ps1 | iex
 ```
 
-Install directly from GitHub:
+Open a new terminal after installation. The installer downloads the latest published release; it does not compile the project.
+
+### Other platforms
+
+Download the matching archive from [GitHub Releases](https://github.com/Zakii360/r-host/releases), extract the `r-host` executable, and place it in a directory on your PATH.
+
+### Install with Rust
+
+A stable Rust toolchain is required when installing from source:
 
 ```sh
 cargo install --git https://github.com/Zakii360/r-host
 ```
 
-Both commands require a stable Rust toolchain.
+Or, from a local checkout:
+
+```sh
+cargo install --path .
+```
+
+This compiles and installs the executable once. After that, run `r-host` directly. You do not need to run Cargo each time.
+
+On Windows, after building with `cargo build --release`, the executable is at `target\release\r-host.exe`. It can be copied into a directory already on PATH, such as `%USERPROFILE%\.cargo\bin`.
 
 ## Usage
 
 ```text
-r-host [PORT] [--dir PATH] [--cors] [--no-cors] [--qr]
+r-host [PATH] [PORT]
 r-host ps
 ```
 
-| Command or option | Description |
+| Command | Description |
 | --- | --- |
-| `r-host` | Serve the current directory on port `8000` |
-| `r-host 3000` | Serve on port `3000` |
-| `--dir ./public` | Serve a different directory |
-| `--cors` | Explicitly enable permissive CORS; enabled by default |
-| `--no-cors` | Disable CORS |
-| `--qr` | Print a terminal QR code for the LAN URL |
+| `r-host` | Serve the current directory on port 8000 |
+| `r-host ./public` | Serve a directory on port 8000 |
+| `r-host ./public 3000` | Serve a directory on port 3000 |
+| `r-host ./index.html 3000` | Serve one file on port 3000 |
+| `r-host 3000` | Serve the current directory on port 3000 |
 | `r-host ps` | List TCP listeners and bound UDP sockets with PID and process name |
+| `--qr` | Print a terminal QR code for the LAN URL |
+| `--no-cors` | Disable CORS headers |
 
-The server binds to `0.0.0.0`, making it reachable from other devices on the same network. The startup output includes the loopback URL and a network URL discovered from the host interfaces. If the requested port is occupied, r-host reports a nearby port to try rather than silently switching ports.
+A single-file target is available at both `/` and `/<filename>`. A directory target serves `index.html` automatically when present; otherwise, it displays a directory listing.
+
+The server binds to `0.0.0.0`, making it reachable from other devices on the same network. Startup output includes the local URL and a network URL discovered from the host interfaces. If the requested port is occupied, r-host suggests another nearby port.
 
 ## Features
 
 - Multi-threaded Tokio runtime and Axum HTTP server.
-- Automatically serves `index.html` when one is present.
-- Generates a directory listing when a directory has no index file. Listings include folder and file icons, file sizes, and modification times.
-- Streams single byte-range requests without reading the whole file into memory. Multiple ranges are served as a normal full response.
+- Directory index detection and styled directory listings with file sizes and modification times.
+- Single-file serving without exposing sibling files.
+- Single byte-range streaming without reading the whole file into memory. Multiple ranges are served as a normal full response.
 - Gzip and Brotli compression for eligible responses. Partial content responses are not compressed.
 - CORS is enabled by default and can be disabled with `--no-cors`.
 - Request logs include status, method, path, and elapsed time.
-- `r-host ps` uses the `listeners` crate to report listening TCP sockets and bound UDP sockets with process IDs and names.
+- `r-host ps` reports listening TCP sockets and bound UDP sockets.
 
-## Tests and load checks
+## Tests
 
-Run the test suite:
-
-```sh
-cargo test
-```
-
-The tests cover static file retrieval, missing paths, directory listings, HEAD responses, and byte-range requests.
-
-For a local throughput check, start the server and use `oha` or `hey` from another terminal:
+Run the automated test suite:
 
 ```sh
-oha -n 10000 -c 100 http://127.0.0.1:8000/
-# or
-hey -n 10000 -c 100 http://127.0.0.1:8000/hello.txt
+cargo test --all-targets
 ```
 
-To check streaming against a large file:
+The tests cover static file retrieval, missing paths, directory listings, HEAD responses, byte ranges, and single-file mode.
 
-```sh
-curl -H 'Range: bytes=0-1048575' -o /dev/null http://127.0.0.1:8000/video.mp4
-```
+A ready-to-serve sample site and repeatable manual smoke-test steps are in [tests/README.md](tests/README.md).
 
 ## Network and security
 
-The selected directory is made available to every device that can reach the host's network interface. Do not run r-host from a directory containing credentials, private keys, or files you do not intend to share. CORS is a browser cross-origin policy and does not provide authentication or access control.
+The selected directory is made available to every device that can reach the host's network interface. Do not run r-host from a directory containing credentials, private keys, or files you do not intend to share. Single-file mode serves only the selected file. CORS is a browser cross-origin policy and does not provide authentication or access control.
 
 ## License
 

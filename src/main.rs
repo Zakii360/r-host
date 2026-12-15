@@ -17,20 +17,24 @@ use tokio::net::TcpListener;
     name = "r-host",
     version,
     about = "A fast static file server with LAN sharing and local port inspection",
-    long_about = "Serve the current directory (or another path) over HTTP, with directory listings, range requests, compression, CORS, and an optional QR code.",
+    long_about = "Serve a directory or a single file over HTTP. Usage: r-host [PATH] [PORT]. The defaults are the current directory and port 8000.",
     subcommand_precedence_over_arg = true
 )]
 struct Cli {
     #[command(subcommand)]
     command: Option<Commands>,
 
-    /// TCP port to listen on
-    #[arg(value_name = "PORT", default_value_t = 8000)]
-    port: u16,
+    /// Directory or file to serve (defaults to the current directory)
+    #[arg(value_name = "PATH")]
+    path: Option<PathBuf>,
 
-    /// Directory to serve
-    #[arg(long, value_name = "PATH", default_value = ".")]
-    dir: PathBuf,
+    /// TCP port to listen on (defaults to 8000)
+    #[arg(value_name = "PORT")]
+    port: Option<u16>,
+
+    /// Directory or file to serve (legacy option; prefer the PATH argument)
+    #[arg(long, value_name = "PATH", conflicts_with = "path", hide = true)]
+    dir: Option<PathBuf>,
 
     /// Explicitly enable permissive CORS (it is enabled by default)
     #[arg(long, action = ArgAction::SetTrue, conflicts_with = "no_cors")]
@@ -59,29 +63,40 @@ async fn main() -> Result<(), Box<dyn Error>> {
         return ports::print_ports();
     }
 
-    let root = tokio::fs::canonicalize(&cli.dir).await.map_err(|error| {
+    let (selected_path, port) = resolve_path_and_port(cli.path, cli.port, cli.dir)
+        .map_err(|message| io::Error::new(io::ErrorKind::InvalidInput, message))?;
+
+    let selected = tokio::fs::canonicalize(&selected_path).await.map_err(|error| {
         io::Error::new(
             error.kind(),
-            format!("cannot access directory '{}': {error}", cli.dir.display()),
+            format!("cannot access path '{}': {error}", selected_path.display()),
         )
     })?;
+    let metadata = tokio::fs::metadata(&selected).await?;
 
-    if !tokio::fs::metadata(&root).await?.is_dir() {
-        return Err(format!("'{}' is not a directory", root.display()).into());
-    }
+    let (root, file) = if metadata.is_dir() {
+        (selected.clone(), None)
+    } else if metadata.is_file() {
+        let root = selected
+            .parent()
+            .map(PathBuf::from)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "file has no parent directory"))?;
+        (root, Some(selected.clone()))
+    } else {
+        return Err(format!("'{}' is not a regular file or directory", selected.display()).into());
+    };
 
-    let listener = match TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], cli.port))).await {
+    let listener = match TcpListener::bind(SocketAddr::from(([0, 0, 0, 0], port))).await {
         Ok(listener) => listener,
         Err(error) if error.kind() == io::ErrorKind::AddrInUse => {
-            if let Some(next_port) = suggest_next_port(cli.port).await {
+            if let Some(next_port) = suggest_next_port(port).await {
                 eprintln!(
-                    "\x1b[31m✗\x1b[0m Port {} is already in use. Try: \x1b[1mr-host {}\x1b[0m",
-                    cli.port, next_port
+                    "\x1b[31m✗\x1b[0m Port {port} is already in use. Try: \x1b[1mr-host \"{}\" {next_port}\x1b[0m",
+                    selected.display()
                 );
             } else {
                 eprintln!(
-                    "\x1b[31m✗\x1b[0m Port {} is already in use, and no nearby free port was found.",
-                    cli.port
+                    "\x1b[31m✗\x1b[0m Port {port} is already in use, and no nearby free port was found."
                 );
             }
             return Err(Box::new(error));
@@ -97,7 +112,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .unwrap_or_else(|| format!("http://<LAN-IP>:{bound_port}"));
     let cors_enabled = cli.cors || !cli.no_cors;
 
-    print_banner(&local_url, &lan_url, &root, cors_enabled);
+    print_banner(&local_url, &lan_url, &selected, cors_enabled);
 
     if cli.qr {
         let qr_url = lan_ip
@@ -109,7 +124,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         }
     }
 
-    let app = server::build_app(server::AppState { root }, cors_enabled);
+    let app = server::build_app(server::AppState { root, file }, cors_enabled);
     println!("\n  Press Ctrl+C to stop.\n");
 
     axum::serve(listener, app)
@@ -117,6 +132,30 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .await?;
 
     Ok(())
+}
+
+fn resolve_path_and_port(
+    path: Option<PathBuf>,
+    port: Option<u16>,
+    dir: Option<PathBuf>,
+) -> Result<(PathBuf, u16), String> {
+    if path.is_some() && dir.is_some() {
+        return Err("use either PATH or --dir, not both".to_owned());
+    }
+
+    let selected = dir.or(path);
+    match (selected, port) {
+        (Some(path), Some(port)) => Ok((path, port)),
+        (Some(path), None) => {
+            if let Some(port) = path.to_str().and_then(|value| value.parse::<u16>().ok()) {
+                Ok((PathBuf::from("."), port))
+            } else {
+                Ok((path, 8000))
+            }
+        }
+        (None, Some(port)) => Ok((PathBuf::from("."), port)),
+        (None, None) => Ok((PathBuf::from("."), 8000)),
+    }
 }
 
 async fn suggest_next_port(start: u16) -> Option<u16> {
@@ -140,12 +179,12 @@ fn url_for_ip(ip: IpAddr, port: u16) -> String {
     }
 }
 
-fn print_banner(local_url: &str, lan_url: &str, root: &std::path::Path, cors_enabled: bool) {
+fn print_banner(local_url: &str, lan_url: &str, path: &std::path::Path, cors_enabled: bool) {
     println!("\n  \x1b[1;36mr-host\x1b[0m  \x1b[2mstatic file server\x1b[0m");
     println!("  ────────────────────────────────────────");
     println!("  Local     \x1b[1;32m{local_url}\x1b[0m");
     println!("  Network   \x1b[1;32m{lan_url}\x1b[0m");
-    println!("  Directory \x1b[37m{}\x1b[0m", root.display());
+    println!("  Serving   \x1b[37m{}\x1b[0m", path.display());
     println!(
         "  CORS      {}",
         if cors_enabled { "\x1b[32menabled\x1b[0m" } else { "\x1b[90mdisabled\x1b[0m" }
@@ -182,5 +221,43 @@ async fn shutdown_signal() {
     #[cfg(not(unix))]
     if let Err(error) = tokio::signal::ctrl_c().await {
         eprintln!("Failed to listen for Ctrl+C: {error}");
+    }
+}
+
+#[cfg(test)]
+mod cli_tests {
+    use super::resolve_path_and_port;
+    use std::path::PathBuf;
+
+    #[test]
+    fn defaults_to_current_directory_and_port_8000() {
+        assert_eq!(
+            resolve_path_and_port(None, None, None),
+            Ok((PathBuf::from("."), 8000))
+        );
+    }
+
+    #[test]
+    fn accepts_path_then_port() {
+        assert_eq!(
+            resolve_path_and_port(Some(PathBuf::from("./public")), Some(3000), None),
+            Ok((PathBuf::from("./public"), 3000))
+        );
+    }
+
+    #[test]
+    fn keeps_the_port_only_shortcut() {
+        assert_eq!(
+            resolve_path_and_port(Some(PathBuf::from("3000")), None, None),
+            Ok((PathBuf::from("."), 3000))
+        );
+    }
+
+    #[test]
+    fn accepts_a_single_path_with_the_default_port() {
+        assert_eq!(
+            resolve_path_and_port(Some(PathBuf::from("./public")), None, None),
+            Ok((PathBuf::from("./public"), 8000))
+        );
     }
 }

@@ -30,6 +30,7 @@ use tower_http::{
 #[derive(Clone, Debug)]
 pub struct AppState {
     pub root: PathBuf,
+    pub file: Option<PathBuf>,
 }
 
 struct Entry {
@@ -94,6 +95,21 @@ async fn serve_request(
     };
     if decoded.contains('\0') || decoded.contains('\\') {
         return not_found();
+    }
+
+    if let Some(file) = &state.file {
+        let filename = file
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned());
+        let named_route = filename.map(|name| format!("/{name}"));
+        if decoded.as_ref() != "/" && named_route.as_deref() != Some(decoded.as_ref()) {
+            return not_found();
+        }
+        let metadata = match fs::metadata(file).await {
+            Ok(metadata) if metadata.is_file() => metadata,
+            _ => return not_found(),
+        };
+        return serve_file(file, metadata, requested_range, &method).await;
     }
 
     let relative = decoded.trim_start_matches('/');
@@ -472,7 +488,7 @@ mod tests {
         let directory = tempfile::tempdir()?;
         tokio::fs::write(directory.path().join("hello.txt"), b"hello from r-host").await?;
         let root = tokio::fs::canonicalize(directory.path()).await?;
-        let app = build_app(AppState { root }, false);
+        let app = build_app(AppState { root, file: None }, false);
 
         let request = Request::builder().uri("/hello.txt").body(Body::empty())?;
         let response = app.clone().oneshot(request).await?;
@@ -492,7 +508,7 @@ mod tests {
         tokio::fs::write(directory.path().join("hello.txt"), b"hello").await?;
         tokio::fs::create_dir(directory.path().join("assets")).await?;
         let root = tokio::fs::canonicalize(directory.path()).await?;
-        let app = build_app(AppState { root }, false);
+        let app = build_app(AppState { root, file: None }, false);
 
         let request = Request::builder().uri("/").body(Body::empty())?;
         let response = app.clone().oneshot(request).await?;
@@ -523,7 +539,7 @@ mod tests {
         let directory = tempfile::tempdir()?;
         tokio::fs::write(directory.path().join("video.bin"), b"0123456789").await?;
         let root = tokio::fs::canonicalize(directory.path()).await?;
-        let app = build_app(AppState { root }, false);
+        let app = build_app(AppState { root, file: None }, false);
 
         let request = Request::builder()
             .uri("/video.bin")
@@ -539,4 +555,29 @@ mod tests {
         assert_eq!(&body[..], b"2345");
         Ok(())
     }
+    #[tokio::test]
+    async fn serves_only_the_selected_file_in_single_file_mode() -> Result<(), Box<dyn Error>> {
+        let directory = tempfile::tempdir()?;
+        let selected = directory.path().join("selected.txt");
+        tokio::fs::write(&selected, b"only this file").await?;
+        tokio::fs::write(directory.path().join("sibling.txt"), b"not public").await?;
+        let root = tokio::fs::canonicalize(directory.path()).await?;
+        let file = tokio::fs::canonicalize(selected).await?;
+        let app = build_app(AppState {
+            root,
+            file: Some(file),
+        });
+
+        let request = Request::builder().uri("/").body(Body::empty())?;
+        let response = app.clone().oneshot(request).await?;
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_bytes(response.into_body(), usize::MAX).await?;
+        assert_eq!(&body[..], b"only this file");
+
+        let request = Request::builder().uri("/sibling.txt").body(Body::empty())?;
+        let response = app.oneshot(request).await?;
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+        Ok(())
+    }
+
 }

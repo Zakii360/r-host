@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>r-host sample site</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif; }
+    body { margin: 0; padding: 48px 22px; background: #f5f6f8; color: #1c2430; }
+    main { max-width: 680px; margin: 0 auto; padding: 30px; border: 1px solid #dfe3e8; border-radius: 12px; background: #fff; }
+    h1 { margin: 0 0 8px; font-size: 2rem; letter-spacing: -.04em; }
+    p { color: #596474; }
+    a { color: #1769c2; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    li { margin: 7px 0; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #101419; color: #e7edf4; }
+      main { background: #171e26; border-color: #303a46; }
+      p { color: #aab6c4; }
+      a { color: #7db7ff; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>r-host is serving this site.</h1>
+    <p>This page is a small fixture for checking directory hosting and static file delivery.</p>
+    <ul>
+      <li><a href="/hello.txt">Open a text file</a></li>
+      <li><a href="/docs/notes.txt">Open a nested file</a></li>
+      <li><a href="/assets/details.txt">Open an asset</a></li>
+      <li><a href="/listing/">Open a generated directory listing</a></li>
+    </ul>
+  </main>
+</body>
+</html>
