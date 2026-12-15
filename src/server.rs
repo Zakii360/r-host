@@ -23,7 +23,7 @@ use tokio::{
 };
 use tokio_util::io::ReaderStream;
 use tower_http::{
-    compression::{predicate::DefaultPredicate, CompressionLayer},
+    compression::{predicate::DefaultPredicate, CompressionLayer, Predicate},
     cors::CorsLayer,
 };
 
