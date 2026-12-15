@@ -1,0 +1,46 @@
+[package]
+name = "r-host"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+description = "A static file server with LAN sharing and local port inspection"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Zakii360/r-host"
+readme = "README.md"
+keywords = ["static-server", "http-server", "cli", "development"]
+categories = ["command-line-utilities", "web-programming::http-server"]
+
+[[bin]]
+name = "r-host"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8", features = ["http1", "tokio"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+clap = { version = "4", features = ["derive"] }
+httpdate = "1"
+listeners = "0.6"
+local-ip-address = "0.6"
+mime_guess = "2"
+percent-encoding = "2"
+qr2term = "0.3"
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["io"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["cors", "compression-br", "compression-gzip"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
