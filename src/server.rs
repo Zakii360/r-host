@@ -45,7 +45,7 @@ pub fn build_app(state: AppState, cors_enabled: bool) -> Router {
         .gzip(true)
         .br(true)
         .compress_when(DefaultPredicate::new().and(
-            |status, _version, headers, _extensions| {
+            |status: StatusCode, _version: axum::http::Version, headers: &axum::http::HeaderMap, _extensions: &axum::http::Extensions| {
                 status == StatusCode::OK && !headers.contains_key(CONTENT_RANGE)
             },
         ));
@@ -63,6 +63,7 @@ pub fn build_app(state: AppState, cors_enabled: bool) -> Router {
     }
 }
 
+#[axum::debug_handler]
 async fn serve_request(
     State(state): State<AppState>,
     request: Request<Body>,

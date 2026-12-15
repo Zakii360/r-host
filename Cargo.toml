@@ -15,7 +15,7 @@ name = "r-host"
 path = "src/main.rs"
 
 [dependencies]
-axum = { version = "0.8", features = ["http1", "tokio"] }
+axum = { version = "0.8", features = ["http1", "tokio", "macros"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 clap = { version = "4", features = ["derive"] }
 httpdate = "1"
