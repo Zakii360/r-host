@@ -12,7 +12,7 @@ Install the latest Windows build and add it to your user PATH from PowerShell:
 irm https://raw.githubusercontent.com/Zakii360/r-host/master/install.ps1 | iex
 ```
 
-Open a new terminal after installation. The installer downloads the latest published release; it does not compile the project.
+Open a new terminal after installation. The installer downloads the latest published release; it does not compile the project. The first published release is created from a `v*` tag.
 
 ### Other platforms
 
