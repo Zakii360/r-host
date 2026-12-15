@@ -34,7 +34,14 @@ cargo install --path .
 
 This compiles and installs the executable once. After that, run `r-host` directly. You do not need to run Cargo each time.
 
-On Windows, after building with `cargo build --release`, the executable is at `target\release\r-host.exe`. It can be copied into a directory already on PATH, such as `%USERPROFILE%\.cargo\bin`.
+On Windows, after building with `cargo build --release`, the executable is at `target\release\r-host.exe`. To install that existing build without compiling again, run this from the repository root in PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.cargo\bin" | Out-Null
+Copy-Item .\target\release\r-host.exe "$HOME\.cargo\bin\r-host.exe"
+```
+
+The Rust installer normally adds this directory to PATH.
 
 ## Usage
 
