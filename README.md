@@ -18,6 +18,16 @@ Open a new terminal after installation. The installer downloads the latest publi
 
 Download the matching archive from [GitHub Releases](https://github.com/Zakii360/r-host/releases), extract the `r-host` executable, and place it in a directory on your PATH.
 
+### Install from crates.io
+
+After the package is published, install the latest version with:
+
+```sh
+cargo install r-host
+```
+
+This builds the executable once and installs it on your PATH. Future runs use the installed binary directly.
+
 ### Install with Rust
 
 A stable Rust toolchain is required when installing from source:
