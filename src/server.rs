@@ -77,7 +77,17 @@ async fn serve_request(
         return response;
     }
 
-    let decoded = match percent_decode_str(request.uri().path()).decode_utf8() {
+    let uri_path = request.uri().path().to_owned();
+    let has_trailing_slash = uri_path.ends_with('/');
+    let query = request.uri().query().map(str::to_owned);
+    let requested_range = request
+        .headers()
+        .get(header::RANGE)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+    drop(request);
+
+    let decoded = match percent_decode_str(&uri_path).decode_utf8() {
         Ok(path) => path,
         Err(_) => return plain_response(StatusCode::BAD_REQUEST, "Invalid URL path"),
     };
@@ -107,11 +117,11 @@ async fn serve_request(
     };
 
     if metadata.is_dir() {
-        if !request.uri().path().ends_with('/') {
-            let mut location = format!("{}/", request.uri().path());
-            if let Some(query) = request.uri().query() {
+        if !has_trailing_slash {
+            let mut location = format!("{uri_path}/");
+            if let Some(query) = query {
                 location.push('?');
-                location.push_str(query);
+                location.push_str(&query);
             }
             let mut response = Response::new(Body::empty());
             *response.status_mut() = StatusCode::PERMANENT_REDIRECT;
@@ -124,7 +134,7 @@ async fn serve_request(
             if index.starts_with(&state.root) {
                 if let Ok(index_metadata) = fs::metadata(&index).await {
                     if index_metadata.is_file() {
-                        return serve_file(&index, index_metadata, &request, &method).await;
+                        return serve_file(&index, index_metadata, requested_range.clone(), &method).await;
                     }
                 }
             }
@@ -159,21 +169,17 @@ async fn serve_request(
     if !metadata.is_file() {
         return not_found();
     }
-    serve_file(&path, metadata, &request, &method).await
+    serve_file(&path, metadata, requested_range, &method).await
 }
 
 async fn serve_file(
     path: &Path,
     metadata: std::fs::Metadata,
-    request: &Request<Body>,
+    requested_range: Option<String>,
     method: &Method,
 ) -> Response<Body> {
     let size = metadata.len();
-    let requested_range = request
-        .headers()
-        .get(header::RANGE)
-        .and_then(|value| value.to_str().ok());
-    let range = match requested_range {
+    let range = match requested_range.as_deref() {
         Some(value) => match parse_range(value, size) {
             Ok(range) => range,
             Err(()) => {
