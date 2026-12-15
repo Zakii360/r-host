@@ -563,10 +563,13 @@ mod tests {
         tokio::fs::write(directory.path().join("sibling.txt"), b"not public").await?;
         let root = tokio::fs::canonicalize(directory.path()).await?;
         let file = tokio::fs::canonicalize(selected).await?;
-        let app = build_app(AppState {
-            root,
-            file: Some(file),
-        });
+        let app = build_app(
+            AppState {
+                root,
+                file: Some(file),
+            },
+            false,
+        );
 
         let request = Request::builder().uri("/").body(Body::empty())?;
         let response = app.clone().oneshot(request).await?;

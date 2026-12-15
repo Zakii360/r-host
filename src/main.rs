@@ -33,7 +33,7 @@ struct Cli {
     port: Option<u16>,
 
     /// Directory or file to serve (legacy option; prefer the PATH argument)
-    #[arg(long, value_name = "PATH", conflicts_with = "path", hide = true)]
+    #[arg(long, value_name = "PATH", hide = true)]
     dir: Option<PathBuf>,
 
     /// Explicitly enable permissive CORS (it is enabled by default)
@@ -139,12 +139,19 @@ fn resolve_path_and_port(
     port: Option<u16>,
     dir: Option<PathBuf>,
 ) -> Result<(PathBuf, u16), String> {
-    if path.is_some() && dir.is_some() {
-        return Err("use either PATH or --dir, not both".to_owned());
+    if let Some(dir) = dir {
+        if let Some(path) = path {
+            if port.is_none() {
+                if let Some(port) = path.to_str().and_then(|value| value.parse::<u16>().ok()) {
+                    return Ok((dir, port));
+                }
+            }
+            return Err("use either PATH or --dir, not both".to_owned());
+        }
+        return Ok((dir, port.unwrap_or(8000)));
     }
 
-    let selected = dir.or(path);
-    match (selected, port) {
+    match (path, port) {
         (Some(path), Some(port)) => Ok((path, port)),
         (Some(path), None) => {
             if let Some(port) = path.to_str().and_then(|value| value.parse::<u16>().ok()) {
@@ -258,6 +265,18 @@ mod cli_tests {
         assert_eq!(
             resolve_path_and_port(Some(PathBuf::from("./public")), None, None),
             Ok((PathBuf::from("./public"), 8000))
+        );
+    }
+
+    #[test]
+    fn keeps_the_legacy_dir_option_and_port_order() {
+        assert_eq!(
+            resolve_path_and_port(
+                Some(PathBuf::from("3000")),
+                None,
+                Some(PathBuf::from("./public"))
+            ),
+            Ok((PathBuf::from("./public"), 3000))
         );
     }
 }
