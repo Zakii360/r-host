@@ -28,6 +28,19 @@ cargo install r-host
 
 This builds the executable once and installs it on your PATH. Future runs use the installed binary directly.
 
+### Publishing without a local terminal
+
+The first crates.io release can be started from GitHub Actions. Create a crates.io API token, add it to the repository as an Actions secret named `CRATES_IO_TOKEN`, then open **Actions → Publish to crates.io → Run workflow**. Leave **Publish** unchecked to validate the package. Check it to publish the current version.
+
+After the first version exists, configure **Trusted Publishing** in the crate's crates.io settings with:
+
+- Provider: GitHub Actions
+- Repository owner: `Zakii360`
+- Repository: `r-host`
+- Workflow file: `publish-crate.yml`
+
+Future `v*` tags publish through GitHub Actions without a stored crates.io token. The initial API-token secret can then be removed. Publishing a crate version is permanent, so review the version and workflow output before confirming the first publish.
+
 ### Install with Rust
 
 A stable Rust toolchain is required when installing from source:

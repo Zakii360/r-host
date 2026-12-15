@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Actually publish the current version. Leave unchecked to run validation only."
+        description: "Publish the current version after validation. Leave unchecked for validation only."
         required: true
         type: boolean
         default: false
@@ -16,9 +16,9 @@ permissions:
   contents: read
 
 jobs:
-  first-publish:
-    name: Initial crates.io publish
-    if: github.event_name == 'workflow_dispatch' && inputs.publish
+  validate-first-publish:
+    name: Validate initial release
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -32,6 +32,18 @@ jobs:
 
       - name: Validate package
         run: cargo publish --dry-run
+
+  first-publish:
+    name: Initial crates.io publish
+    needs: validate-first-publish
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Publish crate
         run: cargo publish
