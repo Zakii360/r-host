@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#f4f2ec"/>
+  <rect x="790" y="90" width="330" height="450" rx="16" fill="#202723"/>
+  <rect x="790" y="90" width="330" height="47" rx="16" fill="#2a332e"/>
+  <circle cx="819" cy="114" r="5" fill="#d77d63"/>
+  <circle cx="837" cy="114" r="5" fill="#c7aa6b"/>
+  <circle cx="855" cy="114" r="5" fill="#79a27e"/>
+  <g font-family="monospace" font-size="17" fill="#dce5dc">
+    <text x="823" y="188"><tspan fill="#d98767">$</tspan> r-host ./public 3000</text>
+    <text x="823" y="249" fill="#e8a080" font-weight="bold">r-host</text>
+    <text x="894" y="249" fill="#829087" font-size="13">static file server</text>
+    <text x="823" y="303" fill="#87948a" font-size="14">Local</text>
+    <text x="905" y="303" font-size="14">127.0.0.1:3000</text>
+    <text x="823" y="342" fill="#87948a" font-size="14">Network</text>
+    <text x="905" y="342" font-size="14">192.168.1.24</text>
+    <text x="823" y="412" fill="#8fbd91" font-size="14">200</text>
+    <text x="873" y="412" font-size="14">GET /</text>
+    <text x="823" y="448" fill="#8fbd91" font-size="14">200</text>
+    <text x="873" y="448" font-size="14">GET /styles.css</text>
+  </g>
+  <rect x="72" y="99" width="38" height="38" rx="9" fill="#df6948"/>
+  <text x="82" y="126" font-family="monospace" font-size="26" font-weight="bold" fill="#fff">r/</text>
+  <text x="126" y="126" font-family="Arial,sans-serif" font-size="24" font-weight="bold" fill="#202421">r-host</text>
+  <text x="72" y="285" font-family="Arial,sans-serif" font-size="67" font-weight="bold" letter-spacing="-4" fill="#202421">Serve files</text>
+  <text x="72" y="363" font-family="Arial,sans-serif" font-size="67" font-weight="bold" letter-spacing="-4" fill="#858a80">over HTTP.</text>
+  <text x="76" y="425" font-family="Arial,sans-serif" font-size="22" fill="#687068">A static file server for the command line.</text>
+  <text x="76" y="552" font-family="monospace" font-size="13" letter-spacing="2" fill="#858a80">RUST · LOCAL DEVELOPMENT</text>
+</svg>
