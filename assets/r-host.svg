@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="15" fill="#df6948"/>
-  <path d="M17 46V18h12c11 0 18 5 18 14 0 8-6 13-16 13h-5V35h7c4 0 6-1 6-4s-2-4-7-4h-5v19z" fill="#fff"/>
-  <path d="M44 15h7L31 51h-7z" fill="#f4c6b6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" role="img" aria-labelledby="title desc">
+  <title id="title">r-host</title><desc id="desc">Orange lightning bolt with a yellow offset and the r-host wordmark.</desc>
+  <rect width="720" height="420" fill="#fff"/>
+  <path d="M394 26 520 77 310 226 450 215 228 394 334 236 258 246Z" fill="#ffe500" transform="translate(13 10)"/>
+  <path d="M394 26 520 77 310 226 450 215 228 394 334 236 258 246Z" fill="#ff6818" stroke="#090909" stroke-width="9" stroke-linejoin="miter"/>
+  <text x="360" y="247" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="100" font-style="italic" font-weight="900" letter-spacing="-5" fill="#111" stroke="#111" stroke-width="12" paint-order="stroke">r-host</text>
+  <text x="360" y="242" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="100" font-style="italic" font-weight="900" letter-spacing="-5" fill="#fff">r-host</text>
 </svg>
