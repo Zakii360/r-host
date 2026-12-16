@@ -1,5 +1,7 @@
 # r-host
 
+<p align="center"><img src="assets/r-host-logo.svg" alt="r-host logo" width="320"></p>
+
 A fast static file server for local development. It is a practical alternative to `python3 -m http.server`, with directory listings, LAN access, compression, byte-range streaming, request logs, an optional QR code, and a local port inspector.
 
 ## Install
