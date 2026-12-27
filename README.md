@@ -79,7 +79,7 @@ Start both servers in separate terminals:
 
 ```sh
 r-host ./benchmark-data 8001
-python3 -m http.server 8002 --bind 127.0.0.1 --directory ./benchmark-data
+python3 -m http.server 8002 --bind 0.0.0.0 --directory ./benchmark-data
 ```
 
 Run the requests in a third terminal with [hyperfine](https://github.com/sharkdp/hyperfine) and curl:
