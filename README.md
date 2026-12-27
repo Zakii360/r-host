@@ -9,7 +9,7 @@
   <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-647A8B">
 </p>
 
-**A faster alternative to `python3 -m http.server` for sharing local files.** r-host serves a folder or one file over HTTP, including directory listings, LAN access, compression, byte-range streaming, request logs, an optional QR code, and local port inspection.
+**A native Rust alternative to `python3 -m http.server` for sharing local files.** r-host serves a folder or one file over HTTP, including directory listings, LAN access, compression, byte-range streaming, request logs, an optional QR code, and local port inspection.
 
 It is a single native Rust executable. Once installed, run `r-host` from any project folder; no runtime or project dependencies are required.
 
