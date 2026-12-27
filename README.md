@@ -85,8 +85,8 @@ python3 -m http.server 8002 --bind 127.0.0.1 --directory ./benchmark-data
 Run the requests in a third terminal with [hyperfine](https://github.com/sharkdp/hyperfine) and curl:
 
 ```sh
-hyperfine --warmup 3 --runs 30 \\
-  'curl --fail --silent --show-error -o /dev/null http://127.0.0.1:8001/sample.bin' \\
+hyperfine --warmup 3 --runs 30 \
+  'curl --fail --silent --show-error -o /dev/null http://127.0.0.1:8001/sample.bin' \
   'curl --fail --silent --show-error -o /dev/null http://127.0.0.1:8002/sample.bin'
 ```
 
