@@ -27,7 +27,7 @@ Open a new terminal after installation. The installer downloads the latest publi
 
 ### Other platforms
 
-Download the matching archive from [GitHub Releases](https://github.com/Zakii360/r-host/releases), extract the `r-host` executable, and place it in a directory on your PATH.
+Download the matching archive from [GitHub Releases](https://github.com/Zakii360/r-host/releases), extract the `r-host` executable, and place it in a directory on your PATH. Each release also includes `SHA256SUMS.txt` so the archive can be verified before use.
 
 ### Install from crates.io
 
