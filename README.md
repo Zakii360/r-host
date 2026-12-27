@@ -2,7 +2,16 @@
 
 <p align="center"><img src="assets/r-host-logo.svg" alt="r-host logo" width="320"></p>
 
-A fast static file server for local development. It is a practical alternative to `python3 -m http.server`, with directory listings, LAN access, compression, byte-range streaming, request logs, an optional QR code, and a local port inspector.
+<p align="center">
+  <a href="https://github.com/Zakii360/r-host/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Zakii360/r-host/actions/workflows/ci.yml/badge.svg?branch=master"></a>
+  <a href="https://github.com/Zakii360/r-host/releases"><img alt="Releases" src="https://img.shields.io/github/v/release/Zakii360/r-host?display_name=tag"></a>
+  <a href="LICENSE-MIT"><img alt="License" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue"></a>
+  <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-647A8B">
+</p>
+
+**A faster alternative to `python3 -m http.server` for sharing local files.** r-host serves a folder or one file over HTTP, including directory listings, LAN access, compression, byte-range streaming, request logs, an optional QR code, and local port inspection.
+
+It is a single native Rust executable. Once installed, run `r-host` from any project folder; no runtime or project dependencies are required.
 
 ## Install
 
@@ -54,6 +63,34 @@ Copy-Item .\target\release\r-host.exe "$HOME\.cargo\bin\r-host.exe"
 ```
 
 The Rust installer normally adds this directory to PATH.
+
+## Compare it on your machine
+
+There are no published speed numbers yet. The commands below compare the same 1 MiB file on the same computer against Python's built-in HTTP server. Use the output from your own machine rather than relying on a fixed benchmark claim.
+
+Create the test file:
+
+```sh
+mkdir -p benchmark-data
+python3 -c "from pathlib import Path; Path('benchmark-data/sample.bin').write_bytes(b'x' * 1048576)"
+```
+
+Start both servers in separate terminals:
+
+```sh
+r-host ./benchmark-data 8001
+python3 -m http.server 8002 --bind 127.0.0.1 --directory ./benchmark-data
+```
+
+Run the requests in a third terminal with [hyperfine](https://github.com/sharkdp/hyperfine) and curl:
+
+```sh
+hyperfine --warmup 3 --runs 30 \\
+  'curl --fail --silent --show-error -o /dev/null http://127.0.0.1:8001/sample.bin' \\
+  'curl --fail --silent --show-error -o /dev/null http://127.0.0.1:8002/sample.bin'
+```
+
+Keep the server versions, file, machine, and command the same when comparing results. Save the output alongside the OS and CPU details when sharing a result.
 
 ## Usage
 

@@ -23,6 +23,14 @@ jobs:
 
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
 
       - name: Run tests
         run: cargo test --all-targets
@@ -44,6 +52,16 @@ jobs:
             Copy-Item README.md, LICENSE-MIT, LICENSE-APACHE -Destination package/
             tar -czf "dist/r-host-${{ runner.os }}-${{ runner.arch }}.tar.gz" -C package r-host README.md LICENSE-MIT LICENSE-APACHE
           }
+
+      - name: Write SHA-256 checksum
+        shell: pwsh
+        run: |
+          $lines = Get-ChildItem dist -File |
+            ForEach-Object {
+              $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              "$hash  $($_.Name)"
+            }
+          Set-Content -Path dist/SHA256SUMS.txt -Value $lines -Encoding ascii
 
       - name: Upload build archive
         uses: actions/upload-artifact@v4
